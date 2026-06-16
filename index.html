@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 FIFA World Cup – TSN Schedule (PST)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0f1e; color: #e8eaf0; font-family: 'Segoe UI', system-ui, sans-serif; padding-bottom: 60px; }
+
+  /* ── HEADER ── */
+  #header {
+    background: linear-gradient(135deg, #0d1b40, #1a2d6b, #0d1b40);
+    border-bottom: 3px solid #c8960c;
+    padding: 28px 24px 20px;
+    text-align: center;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+  #refresh-btn {
+    position: absolute; top: 18px; right: 24px;
+    background: #f0c030; color: #0a0f1e; border: none; border-radius: 30px;
+    padding: 14px 28px; font-size: 16px; font-weight: 800; cursor: pointer;
+    white-space: nowrap; font-family: inherit;
+    box-shadow: 0 3px 16px rgba(240,192,48,0.45);
+    transition: background 0.15s, box-shadow 0.15s; line-height: 1;
+  }
+  #refresh-btn:hover { background: #ffd84a; box-shadow: 0 4px 20px rgba(240,192,48,0.6); }
+  #refresh-btn:active { background: #e0b020; }
+  #refresh-btn:disabled { background: #7a6010; color: #3a3010; cursor: not-allowed; box-shadow: none; }
+  #header .sub  { font-size: 12px; letter-spacing: 4px; color: #c8960c; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+  #header h1    { font-size: 26px; font-weight: 800; }
+  #header .meta { font-size: 13px; color: #8899cc; margin-top: 5px; }
+  #filters { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; padding: 0 160px; }
+  #view-toggle { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+  .view-btn {
+    padding: 11px 26px; border-radius: 30px; border: 2px solid #3a4a70;
+    background: rgba(255,255,255,0.04); color: #aab8d8; cursor: pointer;
+    font-size: 15px; font-weight: 800; font-family: inherit; transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .view-btn:hover { border-color: #5a7ab0; color: #d8e3f8; }
+  .view-btn.active {
+    background: #f0c030; border-color: #f0c030; color: #0a0f1e;
+    box-shadow: 0 3px 16px rgba(240,192,48,0.4);
+  }
+  .btn { padding: 6px 14px; border-radius: 20px; border: 2px solid #444; background: transparent; color: #aab0cc; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.15s; font-family: inherit; }
+  .btn:hover { opacity: 0.85; }
+  .btn.canada-btn { font-size: 13px; font-weight: 700; }
+  .btn.canada-btn.active { border-color: #e8544a; background: rgba(232,84,74,0.18); color: #ff7a72; }
+  .btn.all-btn.active { border-color: #c8960c; background: rgba(200,150,12,0.15); color: #f0c030; }
+
+  /* ── API BANNER ── */
+  #api-banner {
+    background: #111a30; border-bottom: 1px solid #2a3560;
+    padding: 10px 20px; display: flex; align-items: center;
+    gap: 10px; flex-wrap: wrap; justify-content: center;
+  }
+  #api-banner label { font-size: 13px; color: #8899cc; white-space: nowrap; }
+
+  /* ── STATUS BAR ── */
+  #status-bar { text-align: center; font-size: 12px; padding: 6px 16px; color: #556688; border-bottom: 1px solid #1a2240; min-height: 28px; }
+  #status-bar.loading { color: #c8960c; }
+  #status-bar.success { color: #3a9e5f; }
+  #status-bar.error   { color: #e85444; }
+
+  /* ── LEGEND ── */
+  #legend { padding: 12px 24px; display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8899cc; }
+  .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+
+  /* ── STANDINGS ── */
+  #standings-section { max-width: 980px; margin: 20px auto 0; padding: 0 12px; }
+  #standings-section h2 {
+    font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    color: #c8960c; margin-bottom: 12px; padding-left: 4px;
+  }
+  .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .group-card { background: #10172a; border-radius: 10px; overflow: hidden; border: 1px solid #1e2a48; }
+  .group-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px; background: #0d1322; border-bottom: 1px solid #1e2a48;
+  }
+  .group-name { font-size: 13px; font-weight: 700; color: #c8960c; letter-spacing: 1px; }
+  .group-status { font-size: 11px; color: #4a5580; }
+  .standings-table { width: 100%; border-collapse: collapse; }
+  .standings-table th {
+    font-size: 10px; font-weight: 700; color: #4a5580; text-align: center;
+    padding: 5px 6px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .standings-table th:first-child { text-align: left; padding-left: 12px; }
+  .standings-table td { padding: 7px 6px; text-align: center; font-size: 13px; color: #c8d0e8; border-top: 1px solid #1e2a4833; }
+  .standings-table td:first-child { text-align: left; padding-left: 12px; }
+  .standings-table td.pts { font-weight: 800; color: #f0c030; }
+  .standings-table tr.advancing td { background: rgba(46,125,82,0.15); }
+  .standings-table tr.advancing td:first-child { border-left: 3px solid #2e7d52; }
+  .standings-table tr.canada-row td { background: rgba(232,84,74,0.1); }
+  .standings-table tr.canada-row.advancing td { background: rgba(180,60,40,0.2); }
+  .standings-table tr.canada-row td:first-child { border-left: 3px solid #e8544a; }
+  .team-cell { display: flex; align-items: center; gap: 6px; }
+  .team-pos { font-size: 11px; color: #4a5580; width: 14px; flex-shrink: 0; }
+  .standings-legend { display: flex; gap: 16px; padding: 8px 12px; border-top: 1px solid #1e2a48; margin-top: 12px; }
+  .sl-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #556688; }
+  .sl-box { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── SCHEDULE ── */
+  #schedule { max-width: 980px; margin: 24px auto 0; padding: 0 12px; }
+  #schedule-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    color: #c8960c; margin-bottom: 12px; padding-left: 4px;
+  }
+  .day-header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; margin-top: 14px; background: #1c2540; border-radius: 10px 10px 0 0; border: 1px solid #2a3560; border-bottom: none; }
+  .day-label  { font-size: 15px; font-weight: 800; color: #f0f4ff; }
+  .stage-badge { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 3px 10px; border-radius: 12px; }
+  .day-table { background: #10172a; border-radius: 0 0 12px 12px; overflow: hidden; border: 1px solid #2a3560; border-top: none; }
+  .table-head { display: grid; grid-template-columns: 140px 1fr 64px 1fr 130px; padding: 8px 16px; background: #0d1322; border-bottom: 1px solid #1e2a48; }
+  .table-head span { font-size: 10px; font-weight: 700; color: #4a5580; letter-spacing: 1.5px; text-transform: uppercase; }
+  .game-row { display: grid; grid-template-columns: 140px 1fr 64px 1fr 130px; padding: 11px 16px; align-items: center; border-left: 3px solid transparent; border-bottom: 1px solid #1e2a4844; }
+  .game-row:last-child { border-bottom: none; }
+  .game-row.alt { background: #0d1322; }
+  .game-row.can { background: linear-gradient(90deg, rgba(232,84,74,0.13), rgba(232,84,74,0.04)); border-left-color: #e8544a; }
+  .game-time    { font-size: 14px; font-weight: 600; color: #d8dff0; }
+  .game-row.can .game-time { color: #ffd5d3; }
+  .game-match   { font-size: 14px; font-weight: 700; color: #d8dff0; }
+  .game-row.can .game-match { color: #ffd5d3; }
+  .game-match .vs { color: #3a4a70; font-weight: 400; margin: 0 5px; font-size: 13px; }
+  .game-venue   { font-size: 14px; color: #d8dff0; line-height: 1.4; }
+  .game-row.can .game-venue { color: #ffd5d3; }
+  .game-network { font-size: 14px; color: #d8dff0; font-weight: 600; }
+  .game-row.can .game-network { color: #ffd5d3; }
+  .game-score   { font-size: 14px; font-weight: 800; color: #f0c030; text-align: center; white-space: nowrap; }
+  .game-score.live { color: #ff5555; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  #footer { text-align: center; margin-top: 40px; font-size: 11px; color: #3a4060; }
+  #no-results { text-align: center; color: #556; padding: 40px; font-size: 15px; display: none; }
+
+  /* ── MOBILE ── */
+  @media (max-width: 700px) {
+    #header { padding: 14px 12px 12px; }
+    #header .sub { font-size: 10px; letter-spacing: 2px; }
+    #header h1 { font-size: 20px; }
+    #header .meta { font-size: 11px; margin-top: 4px; }
+    #refresh-btn { position: static; display: block; margin: 10px auto 4px; font-size: 14px; padding: 11px 28px; }
+    #filters { padding: 0 4px; gap: 5px; margin-top: 10px; }
+    #view-toggle { margin-top: 12px; gap: 6px; }
+    .view-btn { padding: 9px 16px; font-size: 13px; }
+    .btn { padding: 5px 10px; font-size: 11px; }
+    #api-banner { flex-direction: column; padding: 10px 14px; gap: 8px; align-items: stretch; }
+    #api-banner label { text-align: center; }
+    #status-bar { font-size: 11px; padding: 6px 12px; }
+    .groups-grid { grid-template-columns: 1fr; }
+    .table-head { display: none; }
+    .game-row {
+      display: grid; grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto auto; gap: 2px 8px; padding: 12px 14px; align-items: start;
+    }
+    .game-time    { grid-column:1; grid-row:1; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:#8899cc; }
+    .game-row.can .game-time { color:#ffb8a8; }
+    .game-score   { grid-column:2; grid-row:1/3; font-size:18px; font-weight:800; text-align:right; align-self:center; white-space:nowrap; }
+    .game-match   { grid-column:1; grid-row:2; font-size:15px; font-weight:700; line-height:1.3; }
+    .game-match .vs { display:inline; font-size:12px; color:#3a4a70; margin:0 4px; }
+    .game-venue   { grid-column:1; grid-row:3; font-size:11px; color:#8899cc; line-height:1.3; margin-top:2px; }
+    .game-network { grid-column:2; grid-row:3; font-size:11px; font-weight:600; color:#8899cc; text-align:right; margin-top:2px; white-space:nowrap; }
+    .game-row.can .game-venue, .game-row.can .game-network { color:#ffb8a8; }
+    .day-label { font-size:14px; }
+    .stage-badge { font-size:9px; }
+    #standings-section, #schedule { padding: 0 8px; }
+    #legend { padding: 10px 12px; gap: 12px; font-size: 11px; }
+    .standings-legend { flex-wrap: wrap; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <button id="refresh-btn" onclick="fetchScores(true)">🔄 Refresh</button>
+  <div class="sub">TSN Official Broadcast Schedule</div>
+  <h1>🌍 2026 FIFA World Cup</h1>
+  <div class="meta">June 11 – July 19 &nbsp;·&nbsp; All times Pacific (PST)</div>
+  <div id="view-toggle">
+    <button class="view-btn active" id="view-schedule" onclick="setView('schedule')">📅 Scores &amp; Schedule</button>
+    <button class="view-btn" id="view-standings" onclick="setView('standings')">📊 Group Standings</button>
+  </div>
+  <div id="filters">
+    <button class="btn canada-btn" id="btn-canada" onclick="toggleCanada()">🍁 Canada Only</button>
+    <button class="btn all-btn active" id="btn-all" onclick="setStage('All')">All Stages</button>
+    <button class="btn" id="btn-Group Stage"     onclick="setStage('Group Stage')">Group Stage</button>
+    <button class="btn" id="btn-Round of 32"     onclick="setStage('Round of 32')">Round of 32</button>
+    <button class="btn" id="btn-Round of 16"     onclick="setStage('Round of 16')">Round of 16</button>
+    <button class="btn" id="btn-Quarterfinals"   onclick="setStage('Quarterfinals')">Quarterfinals</button>
+    <button class="btn" id="btn-Semifinals"      onclick="setStage('Semifinals')">Semifinals</button>
+    <button class="btn" id="btn-3rd Place Match" onclick="setStage('3rd Place Match')">3rd Place</button>
+    <button class="btn" id="btn-Final"           onclick="setStage('Final')">Final</button>
+  </div>
+</div>
+
+<div id="api-banner">
+  <button id="test-btn" onclick="testConnections()" style="background:#2e5a8f;color:#cfe3ff;border:none;border-radius:8px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;">🔧 Test Data Source</button>
+</div>
+
+<div id="status-bar">Starting up…</div>
+
+<div id="legend">
+  <div class="legend-item"><div class="legend-box" style="background:rgba(232,84,74,0.25);border:1px solid #e8544a"></div> Canada match</div>
+  <div class="legend-item"><div class="legend-box" style="background:#12182e;border:1px solid #1e2a48"></div> Regular match</div>
+  <div class="legend-item"><div class="legend-box" style="background:#f0c03033;border:1px solid #f0c030"></div> Final score</div>
+  <div class="legend-item"><div class="legend-box" style="background:#ff555533;border:1px solid #ff5555"></div> Live</div>
+</div>
+
+<!-- STANDINGS -->
+<div id="standings-section">
+  <h2>📊 Group Standings</h2>
+  <div class="groups-grid" id="groups-grid">
+    <div style="color:#4a5580;font-size:13px;padding:20px;">Standings will appear here after refresh.</div>
+  </div>
+  <div class="standings-legend">
+    <div class="sl-item"><div class="sl-box" style="background:rgba(46,125,82,0.3);border:1px solid #2e7d52"></div> Advancing (Top 2)</div>
+    <div class="sl-item"><div class="sl-box" style="background:rgba(232,84,74,0.2);border-left:2px solid #e8544a;border-radius:0"></div> Canada</div>
+  </div>
+</div>
+
+<!-- SCHEDULE -->
+<div id="schedule">
+  <div id="schedule-title">📅 Full Match Schedule</div>
+  <div id="schedule-inner"></div>
+</div>
+<div id="no-results">No matches found for this filter.</div>
+<div id="footer">Source: TSN.ca / FIFA &nbsp;·&nbsp; Live scores &amp; standings from openfootball (free) &nbsp;·&nbsp; Times in PST</div>
+
+<script>
+// ── PUBLIC WEB VERSION ──────────────────────────────────────────────────────────
+// No server needed. Fetches openfootball data directly from GitHub's CDN in the
+// browser. Two sources for reliability — tries jsDelivr first, then raw GitHub.
+const DATA_SOURCES = [
+  "https://cdn.jsdelivr.net/gh/openfootball/worldcup.json@master/2026/worldcup.json",
+  "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json"
+];
+
+const stageAccent = {
+  "Group Stage":"#3a5ca8","Round of 32":"#2e7d52","Round of 16":"#b06a10",
+  "Quarterfinals":"#8b3aa8","Semifinals":"#c0392b","3rd Place Match":"#4a8080","Final":"#c8960c"
+};
+
+const GROUP_NAMES = ["A","B","C","D","E","F","G","H","I","J","K","L"];
+
+// Standings data — updated by fetchScores()
+let standings = {}; // { "A": [{team, mp, w, d, l, gf, ga, gd, pts, canada},...], ... }
+
+const games = [
+  { sortKey:20260611, date:"Thu, June 11",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"A", home:"Mexico",            away:"South Africa",       venue:"Estadio Banorte, Mexico City",          network:"TSN/CTV",  canada:false, score:"2-0" },
+  { sortKey:20260611, date:"Thu, June 11",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"A", home:"Korea Republic",     away:"Czechia",            venue:"Estadio Akron, Guadalajara",            network:"TSN",      canada:false, score:"2-1" },
+  { sortKey:20260612, date:"Fri, June 12",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"B", home:"Canada 🍁",          away:"Bosnia-Herzegovina", venue:"BMO Field, Toronto",                    network:"TSN/CTV",  canada:true,  score:"1-1" },
+  { sortKey:20260612, date:"Fri, June 12",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"D", home:"USA",                away:"Paraguay",           venue:"SoFi Stadium, Los Angeles",             network:"TSN/CTV2", canada:false, score:"4-1" },
+  { sortKey:20260613, date:"Sat, June 13",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"B", home:"Qatar",              away:"Switzerland",        venue:"Levi's Stadium, San Francisco",         network:"TSN/CTV",  canada:false, score:"1-1" },
+  { sortKey:20260613, date:"Sat, June 13",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"C", home:"Brazil",             away:"Morocco",            venue:"MetLife Stadium, NY/NJ",                network:"TSN/CTV",  canada:false, score:"1-1" },
+  { sortKey:20260613, date:"Sat, June 13",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"C", home:"Haiti",              away:"Scotland",           venue:"Gillette Stadium, Boston",              network:"TSN/CTV",  canada:false, score:"0-1" },
+  { sortKey:20260614, date:"Sun, June 14",  timeSort:"00:00", time:"12:00 AM PST", stage:"Group Stage", group:"D", home:"Australia",          away:"Türkiye",            venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:false, score:"2-0" },
+  { sortKey:20260614, date:"Sun, June 14",  timeSort:"10:00", time:"10:00 AM PST", stage:"Group Stage", group:"E", home:"Germany",            away:"Curaçao",            venue:"NRG Stadium, Houston",                  network:"TSN/CTV",  canada:false, score:"7-1" },
+  { sortKey:20260614, date:"Sun, June 14",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"F", home:"Netherlands",        away:"Japan",              venue:"AT&T Stadium, Dallas",                  network:"TSN/CTV",  canada:false, score:"2-2" },
+  { sortKey:20260614, date:"Sun, June 14",  timeSort:"16:00", time:"4:00 PM PST",  stage:"Group Stage", group:"E", home:"Côte d'Ivoire",      away:"Ecuador",            venue:"Lincoln Financial Field, Philadelphia", network:"TSN",      canada:false },
+  { sortKey:20260614, date:"Sun, June 14",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"F", home:"Sweden",             away:"Tunisia",            venue:"Estadio BBVA, Monterrey",               network:"TSN",      canada:false },
+  { sortKey:20260615, date:"Mon, June 15",  timeSort:"09:00", time:"9:00 AM PST",  stage:"Group Stage", group:"H", home:"Spain",              away:"Cabo Verde",         venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN",      canada:false },
+  { sortKey:20260615, date:"Mon, June 15",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"G", home:"Belgium",            away:"Egypt",              venue:"Lumen Field, Seattle",                  network:"TSN",      canada:false },
+  { sortKey:20260615, date:"Mon, June 15",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"H", home:"Saudi Arabia",       away:"Uruguay",            venue:"Hard Rock Stadium, Miami",              network:"TSN",      canada:false },
+  { sortKey:20260615, date:"Mon, June 15",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"G", home:"Iran",               away:"New Zealand",        venue:"SoFi Stadium, Los Angeles",             network:"TSN",      canada:false },
+  { sortKey:20260616, date:"Tue, June 16",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"I", home:"France",             away:"Senegal",            venue:"MetLife Stadium, NY/NJ",                network:"TSN",      canada:false },
+  { sortKey:20260616, date:"Tue, June 16",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"I", home:"Iraq",               away:"Norway",             venue:"Gillette Stadium, Boston",              network:"TSN",      canada:false },
+  { sortKey:20260616, date:"Tue, June 16",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"J", home:"Argentina",          away:"Algeria",            venue:"Arrowhead Stadium, Kansas City",        network:"TSN",      canada:false },
+  { sortKey:20260617, date:"Wed, June 17",  timeSort:"00:00", time:"12:00 AM PST", stage:"Group Stage", group:"J", home:"Austria",            away:"Jordan",             venue:"Levi's Stadium, San Francisco",         network:"TSN",      canada:false },
+  { sortKey:20260617, date:"Wed, June 17",  timeSort:"10:00", time:"10:00 AM PST", stage:"Group Stage", group:"K", home:"Portugal",           away:"Congo DR",           venue:"NRG Stadium, Houston",                  network:"TSN/CTV",  canada:false },
+  { sortKey:20260617, date:"Wed, June 17",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"L", home:"England",            away:"Croatia",            venue:"AT&T Stadium, Dallas",                  network:"TSN/CTV2", canada:false },
+  { sortKey:20260617, date:"Wed, June 17",  timeSort:"16:00", time:"4:00 PM PST",  stage:"Group Stage", group:"L", home:"Ghana",              away:"Panama",             venue:"BMO Field, Toronto",                    network:"TSN/CTV2", canada:false },
+  { sortKey:20260617, date:"Wed, June 17",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"K", home:"Uzbekistan",         away:"Colombia",           venue:"Estadio Banorte, Mexico City",          network:"TSN",      canada:false },
+  { sortKey:20260618, date:"Thu, June 18",  timeSort:"09:00", time:"9:00 AM PST",  stage:"Group Stage", group:"A", home:"Czechia",            away:"South Africa",       venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN",      canada:false },
+  { sortKey:20260618, date:"Thu, June 18",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"B", home:"Switzerland",        away:"Bosnia-Herzegovina", venue:"SoFi Stadium, Los Angeles",             network:"TSN",      canada:false },
+  { sortKey:20260618, date:"Thu, June 18",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"B", home:"Canada 🍁",          away:"Qatar",              venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:true  },
+  { sortKey:20260618, date:"Thu, June 18",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"A", home:"Mexico",             away:"Korea Republic",     venue:"Estadio Akron, Guadalajara",            network:"TSN",      canada:false },
+  { sortKey:20260619, date:"Fri, June 19",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"D", home:"USA",                away:"Australia",          venue:"Lumen Field, Seattle",                  network:"TSN",      canada:false },
+  { sortKey:20260619, date:"Fri, June 19",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"C", home:"Scotland",           away:"Morocco",            venue:"Gillette Stadium, Boston",              network:"TSN",      canada:false },
+  { sortKey:20260619, date:"Fri, June 19",  timeSort:"17:30", time:"5:30 PM PST",  stage:"Group Stage", group:"C", home:"Brazil",             away:"Haiti",              venue:"Lincoln Financial Field, Philadelphia", network:"TSN",      canada:false },
+  { sortKey:20260619, date:"Fri, June 19",  timeSort:"20:00", time:"8:00 PM PST",  stage:"Group Stage", group:"D", home:"Türkiye",            away:"Paraguay",           venue:"Levi's Stadium, San Francisco",         network:"TSN",      canada:false },
+  { sortKey:20260620, date:"Sat, June 20",  timeSort:"00:00", time:"12:00 AM PST", stage:"Group Stage", group:"F", home:"Tunisia",            away:"Japan",              venue:"Estadio BBVA, Monterrey",               network:"TSN",      canada:false },
+  { sortKey:20260620, date:"Sat, June 20",  timeSort:"10:00", time:"10:00 AM PST", stage:"Group Stage", group:"F", home:"Netherlands",        away:"Sweden",             venue:"NRG Stadium, Houston",                  network:"TSN/CTV",  canada:false },
+  { sortKey:20260620, date:"Sat, June 20",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"E", home:"Germany",            away:"Côte d'Ivoire",      venue:"BMO Field, Toronto",                    network:"TSN/CTV",  canada:false },
+  { sortKey:20260620, date:"Sat, June 20",  timeSort:"17:00", time:"5:00 PM PST",  stage:"Group Stage", group:"E", home:"Ecuador",            away:"Curaçao",            venue:"Arrowhead Stadium, Kansas City",        network:"TSN/CTV",  canada:false },
+  { sortKey:20260621, date:"Sun, June 21",  timeSort:"09:00", time:"9:00 AM PST",  stage:"Group Stage", group:"H", home:"Spain",              away:"Saudi Arabia",       venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN/CTV",  canada:false },
+  { sortKey:20260621, date:"Sun, June 21",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"G", home:"Belgium",            away:"Iran",               venue:"SoFi Stadium, Los Angeles",             network:"TSN/CTV",  canada:false },
+  { sortKey:20260621, date:"Sun, June 21",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"H", home:"Uruguay",            away:"Cabo Verde",         venue:"Hard Rock Stadium, Miami",              network:"TSN/CTV",  canada:false },
+  { sortKey:20260621, date:"Sun, June 21",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"G", home:"New Zealand",        away:"Egypt",              venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:false },
+  { sortKey:20260622, date:"Mon, June 22",  timeSort:"10:00", time:"10:00 AM PST", stage:"Group Stage", group:"J", home:"Argentina",          away:"Austria",            venue:"AT&T Stadium, Dallas",                  network:"TSN",      canada:false },
+  { sortKey:20260622, date:"Mon, June 22",  timeSort:"14:00", time:"2:00 PM PST",  stage:"Group Stage", group:"I", home:"France",             away:"Iraq",               venue:"Lincoln Financial Field, Philadelphia", network:"TSN",      canada:false },
+  { sortKey:20260622, date:"Mon, June 22",  timeSort:"17:00", time:"5:00 PM PST",  stage:"Group Stage", group:"I", home:"Norway",             away:"Senegal",            venue:"MetLife Stadium, NY/NJ",                network:"TSN",      canada:false },
+  { sortKey:20260622, date:"Mon, June 22",  timeSort:"20:00", time:"8:00 PM PST",  stage:"Group Stage", group:"J", home:"Jordan",             away:"Algeria",            venue:"Levi's Stadium, San Francisco",         network:"TSN",      canada:false },
+  { sortKey:20260623, date:"Tue, June 23",  timeSort:"10:00", time:"10:00 AM PST", stage:"Group Stage", group:"K", home:"Portugal",           away:"Uzbekistan",         venue:"NRG Stadium, Houston",                  network:"TSN",      canada:false },
+  { sortKey:20260623, date:"Tue, June 23",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"L", home:"England",            away:"Ghana",              venue:"Gillette Stadium, Boston",              network:"TSN",      canada:false },
+  { sortKey:20260623, date:"Tue, June 23",  timeSort:"16:00", time:"4:00 PM PST",  stage:"Group Stage", group:"L", home:"Panama",             away:"Croatia",            venue:"BMO Field, Toronto",                    network:"TSN/CTV",  canada:false },
+  { sortKey:20260623, date:"Tue, June 23",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"K", home:"Colombia",           away:"Congo DR",           venue:"Estadio Akron, Guadalajara",            network:"TSN",      canada:false },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"B", home:"Switzerland",        away:"Canada 🍁",          venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:true  },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"B", home:"Bosnia-Herzegovina", away:"Qatar",              venue:"Lumen Field, Seattle",                  network:"TSN2",     canada:false },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"C", home:"Scotland",           away:"Brazil",             venue:"Hard Rock Stadium, Miami",              network:"TSN",      canada:false },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"15:00", time:"3:00 PM PST",  stage:"Group Stage", group:"C", home:"Morocco",            away:"Haiti",              venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN2",     canada:false },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"A", home:"Czechia",            away:"Mexico",             venue:"Estadio Banorte, Mexico City",          network:"TSN",      canada:false },
+  { sortKey:20260624, date:"Wed, June 24",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Group Stage", group:"A", home:"South Africa",       away:"Korea Republic",     venue:"Estadio BBVA, Monterrey",               network:"TSN2",     canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"E", home:"Ecuador",            away:"Germany",            venue:"MetLife Stadium, NY/NJ",                network:"TSN",      canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"13:00", time:"1:00 PM PST",  stage:"Group Stage", group:"E", home:"Curaçao",            away:"Côte d'Ivoire",      venue:"Lincoln Financial Field, Philadelphia", network:"TSN2",     canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"16:00", time:"4:00 PM PST",  stage:"Group Stage", group:"F", home:"Japan",              away:"Sweden",             venue:"AT&T Stadium, Dallas",                  network:"TSN2",     canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"16:00", time:"4:00 PM PST",  stage:"Group Stage", group:"F", home:"Tunisia",            away:"Netherlands",        venue:"Arrowhead Stadium, Kansas City",        network:"TSN",      canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"D", home:"Türkiye",            away:"USA",                venue:"SoFi Stadium, Los Angeles",             network:"TSN",      canada:false },
+  { sortKey:20260625, date:"Thu, June 25",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"D", home:"Paraguay",           away:"Australia",          venue:"Levi's Stadium, San Francisco",         network:"TSN2",     canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"I", home:"Norway",             away:"France",             venue:"Gillette Stadium, Boston",              network:"TSN",      canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"12:00", time:"12:00 PM PST", stage:"Group Stage", group:"I", home:"Senegal",            away:"Iraq",               venue:"BMO Field, Toronto",                    network:"TSN2/CTV", canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"17:00", time:"5:00 PM PST",  stage:"Group Stage", group:"H", home:"Cabo Verde",         away:"Saudi Arabia",       venue:"NRG Stadium, Houston",                  network:"TSN2",     canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"17:00", time:"5:00 PM PST",  stage:"Group Stage", group:"H", home:"Uruguay",            away:"Spain",              venue:"Estadio Akron, Guadalajara",            network:"TSN",      canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"20:00", time:"8:00 PM PST",  stage:"Group Stage", group:"G", home:"Egypt",              away:"Iran",               venue:"Lumen Field, Seattle",                  network:"TSN2",     canada:false },
+  { sortKey:20260626, date:"Fri, June 26",  timeSort:"20:00", time:"8:00 PM PST",  stage:"Group Stage", group:"G", home:"New Zealand",        away:"Belgium",            venue:"BC Place, Vancouver",                   network:"TSN/CTV2", canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"14:00", time:"2:00 PM PST",  stage:"Group Stage", group:"L", home:"Panama",             away:"England",            venue:"MetLife Stadium, NY/NJ",                network:"TSN/CTV",  canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"14:00", time:"2:00 PM PST",  stage:"Group Stage", group:"L", home:"Croatia",            away:"Ghana",              venue:"Lincoln Financial Field, Philadelphia", network:"TSN2",     canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"16:30", time:"4:30 PM PST",  stage:"Group Stage", group:"K", home:"Colombia",           away:"Portugal",           venue:"Hard Rock Stadium, Miami",              network:"TSN/CTV",  canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"16:30", time:"4:30 PM PST",  stage:"Group Stage", group:"K", home:"Congo DR",           away:"Uzbekistan",         venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN2",     canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"J", home:"Algeria",            away:"Austria",            venue:"Arrowhead Stadium, Kansas City",        network:"TSN2",     canada:false },
+  { sortKey:20260627, date:"Sat, June 27",  timeSort:"19:00", time:"7:00 PM PST",  stage:"Group Stage", group:"J", home:"Jordan",             away:"Argentina",          venue:"AT&T Stadium, Dallas",                  network:"TSN/CTV",  canada:false },
+  // ── ROUND OF 32 ──
+  { sortKey:20260628, date:"Sun, June 28",  timeSort:"12:00", time:"12:00 PM PST", stage:"Round of 32",     home:"Runner-up A",   away:"Runner-up B",    venue:"SoFi Stadium, Los Angeles",             network:"TSN/CTV",  canada:false },
+  { sortKey:20260629, date:"Mon, June 29",  timeSort:"10:00", time:"10:00 AM PST", stage:"Round of 32",     home:"Winner C",      away:"Runner-up F",    venue:"NRG Stadium, Houston",                  network:"TSN",      canada:false },
+  { sortKey:20260629, date:"Mon, June 29",  timeSort:"13:30", time:"1:30 PM PST",  stage:"Round of 32",     home:"Winner E",      away:"Best 3rd",       venue:"Gillette Stadium, Boston",              network:"TSN",      canada:false },
+  { sortKey:20260629, date:"Mon, June 29",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Round of 32",     home:"Winner F",      away:"Runner-up C",    venue:"Estadio BBVA, Monterrey",               network:"TSN",      canada:false },
+  { sortKey:20260630, date:"Tue, June 30",  timeSort:"10:00", time:"10:00 AM PST", stage:"Round of 32",     home:"Runner-up E",   away:"Runner-up I",    venue:"AT&T Stadium, Dallas",                  network:"TSN",      canada:false },
+  { sortKey:20260630, date:"Tue, June 30",  timeSort:"14:00", time:"2:00 PM PST",  stage:"Round of 32",     home:"Winner I",      away:"Best 3rd",       venue:"MetLife Stadium, NY/NJ",                network:"TSN",      canada:false },
+  { sortKey:20260630, date:"Tue, June 30",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Round of 32",     home:"Winner A",      away:"Best 3rd",       venue:"Estadio Banorte, Mexico City",          network:"TSN",      canada:false },
+  { sortKey:20260701, date:"Wed, July 1",   timeSort:"09:00", time:"9:00 AM PST",  stage:"Round of 32",     home:"Winner L",      away:"Best 3rd",       venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN/CTV",  canada:false },
+  { sortKey:20260701, date:"Wed, July 1",   timeSort:"13:00", time:"1:00 PM PST",  stage:"Round of 32",     home:"Winner G",      away:"Best 3rd",       venue:"Lumen Field, Seattle",                  network:"TSN/CTV",  canada:false },
+  { sortKey:20260701, date:"Wed, July 1",   timeSort:"17:00", time:"5:00 PM PST",  stage:"Round of 32",     home:"Winner D",      away:"Best 3rd",       venue:"Levi's Stadium, San Francisco",         network:"TSN/CTV",  canada:false },
+  { sortKey:20260702, date:"Thu, July 2",   timeSort:"12:00", time:"12:00 PM PST", stage:"Round of 32",     home:"Winner H",      away:"Runner-up J",    venue:"SoFi Stadium, Los Angeles",             network:"TSN",      canada:false },
+  { sortKey:20260702, date:"Thu, July 2",   timeSort:"16:00", time:"4:00 PM PST",  stage:"Round of 32",     home:"Runner-up K",   away:"Runner-up L",    venue:"BMO Field, Toronto",                    network:"TSN/CTV",  canada:false },
+  { sortKey:20260702, date:"Thu, July 2",   timeSort:"20:00", time:"8:00 PM PST",  stage:"Round of 32",     home:"Winner B",      away:"Best 3rd",       venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:false },
+  { sortKey:20260703, date:"Fri, July 3",   timeSort:"11:00", time:"11:00 AM PST", stage:"Round of 32",     home:"Runner-up D",   away:"Runner-up G",    venue:"AT&T Stadium, Dallas",                  network:"TSN",      canada:false },
+  { sortKey:20260703, date:"Fri, July 3",   timeSort:"15:00", time:"3:00 PM PST",  stage:"Round of 32",     home:"Winner J",      away:"Runner-up H",    venue:"Hard Rock Stadium, Miami",              network:"TSN",      canada:false },
+  { sortKey:20260703, date:"Fri, July 3",   timeSort:"18:30", time:"6:30 PM PST",  stage:"Round of 32",     home:"Winner K",      away:"Best 3rd",       venue:"Arrowhead Stadium, Kansas City",        network:"TSN",      canada:false },
+  // ── ROUND OF 16 ──
+  { sortKey:20260704, date:"Sat, July 4",   timeSort:"10:00", time:"10:00 AM PST", stage:"Round of 16",     home:"TBD", away:"TBD", venue:"NRG Stadium, Houston",                  network:"TSN/CTV",  canada:false },
+  { sortKey:20260704, date:"Sat, July 4",   timeSort:"14:00", time:"2:00 PM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"Lincoln Financial Field, Philadelphia", network:"TSN/CTV",  canada:false },
+  { sortKey:20260705, date:"Sun, July 5",   timeSort:"13:00", time:"1:00 PM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"MetLife Stadium, NY/NJ",                network:"TSN/CTV",  canada:false },
+  { sortKey:20260705, date:"Sun, July 5",   timeSort:"17:00", time:"5:00 PM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"Estadio Banorte, Mexico City",          network:"TSN",      canada:false },
+  { sortKey:20260706, date:"Mon, July 6",   timeSort:"12:00", time:"12:00 PM PST", stage:"Round of 16",     home:"TBD", away:"TBD", venue:"AT&T Stadium, Dallas",                  network:"TSN",      canada:false },
+  { sortKey:20260706, date:"Mon, July 6",   timeSort:"17:00", time:"5:00 PM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"Lumen Field, Seattle",                  network:"TSN",      canada:false },
+  { sortKey:20260707, date:"Tue, July 7",   timeSort:"09:00", time:"9:00 AM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN",      canada:false },
+  { sortKey:20260707, date:"Tue, July 7",   timeSort:"13:00", time:"1:00 PM PST",  stage:"Round of 16",     home:"TBD", away:"TBD", venue:"BC Place, Vancouver",                   network:"TSN/CTV",  canada:false },
+  // ── QUARTERFINALS ──
+  { sortKey:20260709, date:"Thu, July 9",   timeSort:"13:00", time:"1:00 PM PST",  stage:"Quarterfinals",   home:"TBD", away:"TBD", venue:"Gillette Stadium, Boston",              network:"TSN/CTV",  canada:false },
+  { sortKey:20260710, date:"Fri, July 10",  timeSort:"12:00", time:"12:00 PM PST", stage:"Quarterfinals",   home:"TBD", away:"TBD", venue:"SoFi Stadium, Los Angeles",             network:"TSN/CTV",  canada:false },
+  { sortKey:20260711, date:"Sat, July 11",  timeSort:"14:00", time:"2:00 PM PST",  stage:"Quarterfinals",   home:"TBD", away:"TBD", venue:"Hard Rock Stadium, Miami",              network:"TSN/CTV",  canada:false },
+  { sortKey:20260711, date:"Sat, July 11",  timeSort:"18:00", time:"6:00 PM PST",  stage:"Quarterfinals",   home:"TBD", away:"TBD", venue:"Arrowhead Stadium, Kansas City",        network:"TSN/CTV",  canada:false },
+  // ── SEMIFINALS ──
+  { sortKey:20260714, date:"Tue, July 14",  timeSort:"12:00", time:"12:00 PM PST", stage:"Semifinals",      home:"TBD", away:"TBD", venue:"AT&T Stadium, Dallas",                  network:"TSN/CTV",  canada:false },
+  { sortKey:20260715, date:"Wed, July 15",  timeSort:"12:00", time:"12:00 PM PST", stage:"Semifinals",      home:"TBD", away:"TBD", venue:"Mercedes-Benz Stadium, Atlanta",        network:"TSN/CTV",  canada:false },
+  // ── 3RD & FINAL ──
+  { sortKey:20260718, date:"Sat, July 18",  timeSort:"14:00", time:"2:00 PM PST",  stage:"3rd Place Match", home:"TBD", away:"TBD", venue:"Hard Rock Stadium, Miami",              network:"TSN/CTV",  canada:false },
+  { sortKey:20260719, date:"Sun, July 19",  timeSort:"12:00", time:"12:00 PM PST", stage:"Final",           home:"TBD", away:"TBD", venue:"MetLife Stadium, New York/New Jersey",  network:"TSN/CTV",  canada:false },
+];
+
+// ── Fetch the data directly from the CDN (tries each source in order) ───────────
+async function fetchWorldCupData() {
+  let lastErr;
+  for (const url of DATA_SOURCES) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) { lastErr = new Error("HTTP " + r.status); continue; }
+      const data = await r.json();
+      if (data && Array.isArray(data.matches)) return data.matches;
+      lastErr = new Error("Unexpected data format");
+    } catch(e) { lastErr = e; }
+  }
+  throw lastErr || new Error("All data sources failed");
+}
+
+async function testConnections() {
+  setStatus("🔧 Testing data source…","loading");
+  try {
+    const matches = await fetchWorldCupData();
+    const withScores = matches.filter(m => m.score && m.score.ft).length;
+    setStatus(`✅ Data source: Connected (free, no key). ${matches.length} matches, ${withScores} with scores.`, "success");
+  } catch(e) {
+    setStatus("❌ Couldn't reach the data source. Check your internet and try again.","error");
+  }
+}
+
+function setStatus(msg,type="") {
+  const bar = document.getElementById("status-bar");
+  bar.textContent=msg; bar.className=type;
+}
+
+// ── openfootball name mapping (their names → our names) ─────────────────────────
+const OF_NAME_MAP = {
+  "South Korea":"Korea Republic",
+  "Czech Republic":"Czechia",
+  "Turkey":"Türkiye",
+  "Cape Verde":"Cabo Verde",
+  "DR Congo":"Congo DR",
+  "Bosnia & Herzegovina":"Bosnia-Herzegovina",
+  "Ivory Coast":"Côte d'Ivoire"
+};
+function ofName(n) { return OF_NAME_MAP[n] || n; }
+
+// Determine if a game is likely LIVE right now: kickoff (PST) was within the last
+// 2.5 hours and we don't yet have a confirmed final score from the data.
+function isLikelyLive(g) {
+  try {
+    const ds = String(g.sortKey); // YYYYMMDD
+    const y = +ds.slice(0,4), mo = +ds.slice(4,6)-1, d = +ds.slice(6,8);
+    const [hh, mm] = g.timeSort.split(":").map(Number);
+    // Build kickoff as a PST (UTC-7 in June, PDT) Date. June is daylight time → UTC-7.
+    const kickoffUTC = Date.UTC(y, mo, d, hh + 7, mm); // PST clock + 7 = UTC
+    const now = Date.now();
+    const elapsed = now - kickoffUTC;
+    // Live window: started, and within ~2.5 hours (150 min) of kickoff
+    return elapsed >= 0 && elapsed <= 150 * 60 * 1000;
+  } catch(e) { return false; }
+}
+
+// Map an openfootball date (YYYY-MM-DD) to our sortKey (YYYYMMDD number)
+function ofDateToSortKey(dstr) {
+  return parseInt(String(dstr).replace(/-/g, ""), 10);
+}
+
+// Extract a city keyword that appears in BOTH naming styles, for venue matching.
+const CITY_KEYS = ["Los Angeles","Houston","Boston","Monterrey","Dallas",
+  "New York","Mexico City","Atlanta","Seattle","San Francisco","Santa Clara",
+  "Toronto","Vancouver","Miami","Kansas City","Philadelphia","Guadalajara"];
+function cityOf(venue) {
+  const v = (venue||"").toLowerCase();
+  for (const c of CITY_KEYS) {
+    if (v.includes(c.toLowerCase())) return c;
+    // handle "Santa Clara" == our "San Francisco"
+  }
+  return null;
+}
+// Treat San Francisco and Santa Clara as the same venue
+function cityKey(venue) {
+  const c = cityOf(venue);
+  if (c === "Santa Clara") return "San Francisco";
+  return c;
+}
+
+// A placeholder team name (not yet a real qualified team)
+function isPlaceholder(name) {
+  if (!name) return true;
+  return /^[WL]?\d/.test(name) ||           // W73, L101, 2A
+         /^[123][A-L]/.test(name) ||          // 1A, 2B, 3C
+         name.includes("/") ||                // 3A/B/C/D/F
+         name.includes("Winner") ||
+         name.includes("Runner") ||
+         name.includes("Best") ||
+         name === "TBD";
+}
+
+// Apply openfootball match data onto our games. Returns count applied, or -1 on failure.
+function applyOpenfootball(matches) {
+  try {
+    if (!Array.isArray(matches)) return -1;
+    let applied = 0;
+    let knockoutFilled = 0;
+    // Track which of our games got a final score from the data
+    const finalized = new Set();
+    // Build standings from group-stage results
+    const tally = {}; // groupLetter -> { teamName -> {mp,w,d,l,gf,ga,gd,pts} }
+
+    const KO_ROUNDS = {
+      "Round of 32":"Round of 32",
+      "Round of 16":"Round of 16",
+      "Quarter-final":"Quarterfinals",
+      "Semi-final":"Semifinals",
+      "Match for third place":"3rd Place Match",
+      "Final":"Final"
+    };
+
+    matches.forEach(m => {
+      const t1 = ofName(m.team1), t2 = ofName(m.team2);
+
+      // ── KNOCKOUT TEAM POPULATION ──
+      // For knockout rounds, match our game by date + city, and fill in real
+      // team names as soon as openfootball replaces its placeholders.
+      const ourStage = KO_ROUNDS[m.round];
+      if (ourStage) {
+        const sk = ofDateToSortKey(m.date);
+        const ck = cityKey(m.ground);
+        const g = games.find(g => g.stage===ourStage && g.sortKey===sk && cityKey(g.venue)===ck);
+        if (g) {
+          // Only overwrite with a REAL team name (not an openfootball placeholder)
+          if (!isPlaceholder(m.team1) && isPlaceholder(g.home)) { g.home = t1; knockoutFilled++; }
+          if (!isPlaceholder(m.team2) && isPlaceholder(g.away)) { g.away = t2; knockoutFilled++; }
+          // mark Canada highlight if Canada reaches this game
+          if ((g.home||"").toLowerCase().includes("canada") || (g.away||"").toLowerCase().includes("canada")) {
+            g.canada = true;
+            if (!g.home.includes("🍁") && g.home.toLowerCase().includes("canada")) g.home = "Canada 🍁";
+            if (!g.away.includes("🍁") && g.away.toLowerCase().includes("canada")) g.away = "Canada 🍁";
+          }
+          // Apply knockout score too
+          if (m.score && Array.isArray(m.score.ft)) {
+            g.score = `${m.score.ft[0]}-${m.score.ft[1]}`;
+            finalized.add(g);
+            applied++;
+          }
+        }
+        return; // knockout handled, skip group logic
+      }
+
+      // ── GROUP STAGE: apply score to schedule ──
+      if (m.score && Array.isArray(m.score.ft)) {
+        const [s1, s2] = m.score.ft;
+        const g = games.find(g =>
+          g.home.replace(" 🍁","").trim() === t1 &&
+          g.away.replace(" 🍁","").trim() === t2
+        );
+        if (g) { g.score = `${s1}-${s2}`; finalized.add(g); applied++; }
+
+        // Tally standings for group games
+        if (m.group && m.group.startsWith("Group ")) {
+          const letter = m.group.replace("Group ","").trim();
+          tally[letter] = tally[letter] || {};
+          const T = tally[letter];
+          T[t1] = T[t1] || {team:t1,mp:0,w:0,d:0,l:0,gf:0,ga:0,gd:0,pts:0};
+          T[t2] = T[t2] || {team:t2,mp:0,w:0,d:0,l:0,gf:0,ga:0,gd:0,pts:0};
+          T[t1].mp++; T[t2].mp++;
+          T[t1].gf+=s1; T[t1].ga+=s2; T[t2].gf+=s2; T[t2].ga+=s1;
+          T[t1].gd=T[t1].gf-T[t1].ga; T[t2].gd=T[t2].gf-T[t2].ga;
+          if (s1>s2){T[t1].w++;T[t1].pts+=3;T[t2].l++;}
+          else if (s2>s1){T[t2].w++;T[t2].pts+=3;T[t1].l++;}
+          else {T[t1].d++;T[t2].d++;T[t1].pts++;T[t2].pts++;}
+        }
+      }
+    });
+
+    // Build standings object with all 4 teams per group (even unplayed)
+    const newStandings = {};
+    GROUP_NAMES.forEach(letter => {
+      // collect all teams in this group from our schedule
+      const groupTeams = new Set();
+      games.filter(g=>g.group===letter).forEach(g=>{
+        groupTeams.add(g.home.replace(" 🍁","").trim());
+        groupTeams.add(g.away.replace(" 🍁","").trim());
+      });
+      if (!groupTeams.size) return;
+      const T = tally[letter] || {};
+      newStandings[letter] = [...groupTeams].map(name => {
+        const r = T[name] || {team:name,mp:0,w:0,d:0,l:0,gf:0,ga:0,gd:0,pts:0};
+        return {...r, canada: name.toLowerCase().includes("canada")};
+      });
+    });
+    if (Object.keys(newStandings).length) standings = newStandings;
+
+    // Mark games as LIVE if their kickoff window is active and no final score arrived
+    games.forEach(g => {
+      if (!finalized.has(g) && isLikelyLive(g)) {
+        g.score = "LIVE";
+      }
+    });
+
+    return applied;
+  } catch(e) { return -1; }
+}
+
+async function fetchScores(force=false) {
+  const btn = document.getElementById("refresh-btn");
+  btn.disabled=true; btn.textContent="⏳ Updating…";
+
+  setStatus("⚡ Loading latest scores and standings…","loading");
+  try {
+    const matches = await fetchWorldCupData();
+    const n = applyOpenfootball(matches);
+    if (n >= 0) {
+      const now=new Date().toLocaleTimeString("en-CA",{hour:"2-digit",minute:"2-digit"});
+      setStatus(`⚡ Updated — ${n} scores + standings · free · ${now}`,"success");
+      renderStandings(); renderSchedule();
+      btn.disabled=false; btn.textContent="🔄 Refresh";
+      return;
+    }
+    throw new Error("Could not read the data");
+  } catch(e) {
+    setStatus("⚠️ Couldn't reach the data source just now. Check your internet and tap 🔄 Refresh to try again.","error");
+    btn.disabled=false; btn.textContent="🔄 Refresh";
+  }
+}
+
+// ── RENDER STANDINGS ──────────────────────────────────────────────────────────
+function renderStandings() {
+  const grid = document.getElementById("groups-grid");
+  if (!Object.keys(standings).length) return;
+
+  grid.innerHTML = GROUP_NAMES.map(letter => {
+    const teams = standings[letter];
+    if (!teams || !teams.length) return "";
+    const sorted = [...teams].sort((a,b)=> b.pts!==a.pts ? b.pts-a.pts : b.gd!==a.gd ? b.gd-a.gd : b.gf-a.gf);
+    const rows = sorted.map((t,i) => {
+      const advancing = i < 2 ? "advancing" : "";
+      const canadaRow = t.canada ? "canada-row" : "";
+      const gd = t.gd > 0 ? `+${t.gd}` : t.gd;
+      const advBadge = i < 2 ? `<span style="font-size:10px;color:#2e7d52;margin-left:4px">↑</span>` : "";
+      return `<tr class="${advancing} ${canadaRow}">
+        <td><div class="team-cell"><span class="team-pos">${i+1}</span>${t.team}${advBadge}</div></td>
+        <td>${t.mp}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td>
+        <td>${t.gf}</td><td>${t.ga}</td><td>${gd}</td>
+        <td class="pts">${t.pts}</td>
+      </tr>`;
+    }).join("");
+
+    const played = sorted.reduce((s,t)=>s+t.mp,0)/2;
+    const total = 6; // 4 teams × 3 games = 6 group games
+    const status = played >= total ? "Complete" : played > 0 ? `MD ${Math.ceil(played/2)} of 3` : "Not started";
+
+    return `<div class="group-card">
+      <div class="group-card-header">
+        <span class="group-name">Group ${letter}</span>
+        <span class="group-status">${status}</span>
+      </div>
+      <table class="standings-table">
+        <thead><tr>
+          <th style="text-align:left;padding-left:12px">Team</th>
+          <th>MP</th><th>W</th><th>D</th><th>L</th>
+          <th>GF</th><th>GA</th><th>GD</th><th>Pts</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }).join("");
+}
+
+// ── RENDER SCHEDULE ───────────────────────────────────────────────────────────
+let currentStage="All", canadaOnly=false;
+let currentView="schedule";
+
+function setView(view) {
+  currentView = view;
+  document.getElementById("view-schedule").classList.toggle("active", view==="schedule");
+  document.getElementById("view-standings").classList.toggle("active", view==="standings");
+
+  const schedSection = document.getElementById("schedule");
+  const standSection = document.getElementById("standings-section");
+  const filters = document.getElementById("filters");
+  const legend = document.getElementById("legend");
+
+  if (view==="schedule") {
+    schedSection.style.display = "";
+    standSection.style.display = "none";
+    if (filters) filters.style.display = "";
+    if (legend) legend.style.display = "";
+  } else {
+    schedSection.style.display = "none";
+    standSection.style.display = "";
+    if (filters) filters.style.display = "none";   // stage filters don't apply to standings
+    if (legend) legend.style.display = "none";
+  }
+}
+
+function toggleCanada() {
+  canadaOnly=!canadaOnly;
+  document.getElementById("btn-canada").classList.toggle("active",canadaOnly);
+  renderSchedule();
+}
+function setStage(stage) {
+  currentStage=stage;
+  document.querySelectorAll(".btn:not(.canada-btn)").forEach(b=>b.classList.remove("active"));
+  const el=document.getElementById(stage==="All"?"btn-all":"btn-"+stage);
+  if(el) el.classList.add("active");
+  renderSchedule();
+}
+function renderSchedule() {
+  const inner=document.getElementById("schedule-inner");
+  const noResults=document.getElementById("no-results");
+  const filtered=games
+    .filter(g=>(!canadaOnly||g.canada)&&(currentStage==="All"||g.stage===currentStage))
+    .sort((a,b)=>a.sortKey!==b.sortKey?a.sortKey-b.sortKey:a.timeSort.localeCompare(b.timeSort));
+
+  const byDate=[];
+  filtered.forEach(g=>{
+    const last=byDate[byDate.length-1];
+    if(last&&last.date===g.date) last.games.push(g);
+    else byDate.push({date:g.date,stage:g.stage,games:[g]});
+  });
+
+  if(!byDate.length){inner.innerHTML="";noResults.style.display="block";return;}
+  noResults.style.display="none";
+
+  inner.innerHTML=byDate.map(day=>{
+    const acc=stageAccent[day.stage]||"#3a5ca8";
+    return `<div>
+      <div class="day-header">
+        <span class="day-label">${day.date}</span>
+        <span class="stage-badge" style="color:${acc};background:${acc}1a;border:1px solid ${acc}44">${day.stage}</span>
+      </div>
+      <div class="day-table">
+        <div class="table-head"><span>Time (PST)</span><span>Match</span><span style="text-align:center">Score</span><span>Venue</span><span>Network</span></div>
+        ${day.games.map((g,i)=>{
+          const cls="game-row"+(g.canada?" can":(i%2===1?" alt":""));
+          const live=g.score==="LIVE";
+          const scoreHtml=g.score
+            ?`<div class="game-score${live?" live":""}">${live?"🔴 LIVE":g.score}</div>`
+            :`<div class="game-score" style="color:#2a3560">–</div>`;
+          return `<div class="${cls}">
+            <div class="game-time">${g.time}</div>
+            <div class="game-match">${g.home}<span class="vs">vs</span>${g.away}</div>
+            ${scoreHtml}
+            <div class="game-venue">${g.venue}</div>
+            <div class="game-network">${g.network}</div>
+          </div>`;
+        }).join("")}
+      </div></div>`;
+  }).join("");
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+setView("schedule");
+renderSchedule();
+// Fetch latest scores & standings immediately (no key needed — free data source)
+setStatus("🔄 Loading latest scores and standings…","loading");
+fetchScores();
+</script>
+</body>
+</html>
